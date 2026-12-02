@@ -19,3 +19,10 @@ message is optional
 
 - Used for testing if connection live or not. 
 - Measuring latency.
+
+## RESP data types and encoding forms
+1. Simple strings format:
+`+<string></string>\r\n`
+
+2. Bulk strings encodes in the following way:
+`$<length>\r\n<data>\r\n`
