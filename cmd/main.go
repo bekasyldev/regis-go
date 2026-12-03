@@ -44,7 +44,7 @@ func handle(conn net.Conn) {
 
 	buf := make([]byte, 4096)
 	for {
-		n, err := conn.Read(buf)    // reads data from connection
+		n, err := conn.Read(buf)    // recv data from connection
 		if errors.Is(err, io.EOF) { // Ctrl-C
 			break
 		}
@@ -64,21 +64,24 @@ func handle(conn net.Conn) {
 }
 
 func dispatch(conn net.Conn, arr []string) {
+	cmd := arr[0]
 	switch {
-	case arr[0] == "ping":
+	case cmd == "ping":
 		if len(arr) == 1 {
 			encode(conn, "simple string", "PONG")
 			return
 		}
 		encode(conn, "bulk string", arr[1])
-	case arr[0] == "echo":
+	case cmd == "echo":
 		if len(arr) != 2 {
 			encode(conn, "error", "wrong number of arguments for command")
 			return
 		}
 		encode(conn, "bulk string", arr[1])
+	case cmd == "set":
+
 	default:
-		encode(conn, "error", fmt.Sprintf("unknown command %s", arr[0]))
+		encode(conn, "error", fmt.Sprintf("unknown command %s", cmd))
 	}
 }
 
@@ -96,6 +99,6 @@ func encode(conn net.Conn, encode_type, message string) {
 }
 
 func send(w io.Writer, format string, args ...any) error {
-	_, err := fmt.Fprintf(w, format, args...)
+	_, err := fmt.Fprintf(w, format, args...) // send
 	return err
 }

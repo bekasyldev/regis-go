@@ -13,16 +13,40 @@ https://youtube.com/playlist?list=PLIhvC56v63IJVXv0GJcl9vO5Z6znCVb1P&si=RLb1Ndns
 
 
 # Implementing commands
-
+1. PING
 syntax: PING [message]
 message is optional
+returns: simple string and bulk string
 
 - Used for testing if connection live or not. 
 - Measuring latency.
 
+2. ECHO
+syntax: ECHO [message]
+message is required
+returns: bulk string
+
+- Used for testing if string message through the connection unchanged 
+
+3. GET 
+syntax: GET [key]
+key is required
+returns: bulk string or nil
+
+- Used to get value that stored in redis
+
+4. SET [key] [value] [EX seconds | PX milliseconds]
+key and value is required and EX, PX optional
+returns: simple string(OK) or errors
+
+
+
 ## RESP data types and encoding forms
 1. Simple strings format:
-`+<string></string>\r\n`
+`+<string>\r\n`
 
 2. Bulk strings encodes in the following way:
 `$<length>\r\n<data>\r\n`
+
+3. Error format:
+`-ERR <error>\r\n`
