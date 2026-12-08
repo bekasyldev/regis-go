@@ -8,13 +8,14 @@ import (
 
 var (
 	ErrKeyNotExist = errors.New("key not exists in store")
+	ErrKeyExsits   = errors.New("key already exists")
 	ErrSyntax      = errors.New("syntax error")
 	ErrInvlaidTime = errors.New("inlvaid expire time")
 )
 
 type Value struct {
 	value  string
-	expire time.Time
+	expiry time.Time
 }
 
 type Store struct {
@@ -43,8 +44,8 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 			return ErrInvlaidTime
 		}
 		expire := time.Now().Add(time.Duration(args.time) * time.Second)
-		val := Value{value: value, expire: expire}
-		s.store[args.cmd] = val
+		val := Value{value: value, expiry: expire}
+		s.store[key] = val
 		return nil
 
 	case args.cmd == "px":
@@ -52,8 +53,37 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 			return ErrInvlaidTime
 		}
 		expire := time.Now().Add(time.Duration(args.time) * time.Millisecond)
-		val := Value{value: value, expire: expire}
-		s.store[args.cmd] = val
+		val := Value{value: value, expiry: expire}
+		s.store[key] = val
+		return nil
+
+	case args.cmd == "nx": // if not exists
+		v, exists := s.store[key]
+		expired := v.expried()
+
+		if exists && !expired {
+			return ErrKeyExsits
+		}
+
+		val := Value{value: value}
+		s.store[key] = val
+		return nil
+
+	case args.cmd == "xx": // if exists
+		v, exists := s.store[key]
+
+		if !exists {
+			return ErrKeyNotExist
+		}
+
+		expired := v.expried()
+		if expired {
+			delete(s.store, key)
+			return ErrKeyNotExist
+		}
+
+		val := Value{value: value}
+		s.store[key] = val
 		return nil
 
 	default:
@@ -78,5 +108,5 @@ func (s *Store) GET(ctx context.Context, key string) (string, error) {
 }
 
 func (v Value) expried() bool {
-	return !v.expire.IsZero() && time.Now().After(v.expire)
+	return !v.expiry.IsZero() && time.Now().After(v.expiry)
 }

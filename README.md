@@ -35,7 +35,7 @@ returns: bulk string or nil
 
 - Used to get value that stored in redis
 
-4. SET [key] [value] [EX seconds | PX milliseconds]
+4. SET [key] [value] [EX seconds | PX milliseconds | NX | XX]
 key and value is required and EX, PX optional
 returns: simple string(OK) or errors
 
