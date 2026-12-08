@@ -1,19 +1,17 @@
 package main
 
 import (
+	"context"
 	"errors"
-	"fmt"
-	"io"
 	"log"
 	"net"
-	"strings"
-)
+	"os"
+	"os/signal"
+	"syscall"
 
-var resp_format = map[string]string{
-	"simple string": "+%s\r\n",
-	"error":         "-ERR %s\r\n",
-	"bulk string":   "$%d\r\n%s\r\n",
-}
+	"github.com/bekasydev/mini-redis/internal/server"
+	"github.com/bekasydev/mini-redis/internal/store"
+)
 
 func main() {
 	const addr = "127.0.0.1:6379"
@@ -24,81 +22,18 @@ func main() {
 	defer ln.Close()
 	log.Println("listening on", addr)
 
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			if errors.Is(err, net.ErrClosed) {
-				log.Printf("the listener was closed %v", err)
-				return
-			}
-			log.Printf("error when accepting connection %v", err)
-			break
-		}
-		go handle(conn)
+	st := store.NewStore()
+
+	// Close the listener on Ctrl-C
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		ln.Close()
+	}()
+
+	if err := server.Serve(ln, st); !errors.Is(err, server.ErrServerClosed) {
+		log.Fatal(err)
 	}
-
-}
-
-func handle(conn net.Conn) {
-	defer conn.Close()
-
-	buf := make([]byte, 4096)
-	for {
-		n, err := conn.Read(buf)    // recv data from connection
-		if errors.Is(err, io.EOF) { // Ctrl-C
-			break
-		}
-
-		msg := string(buf[:n])
-		msg = strings.ToLower(msg)
-
-		arr := strings.Fields(msg) // TODO: replace with parser
-		if len(arr) == 0 {
-			send(conn, "\r\n")
-		} else {
-			log.Print("message array", arr)
-			dispatch(conn, arr)
-		}
-
-	}
-}
-
-func dispatch(conn net.Conn, arr []string) {
-	cmd := arr[0]
-	switch {
-	case cmd == "ping":
-		if len(arr) == 1 {
-			encode(conn, "simple string", "PONG")
-			return
-		}
-		encode(conn, "bulk string", arr[1])
-	case cmd == "echo":
-		if len(arr) != 2 {
-			encode(conn, "error", "wrong number of arguments for command")
-			return
-		}
-		encode(conn, "bulk string", arr[1])
-	case cmd == "set":
-
-	default:
-		encode(conn, "error", fmt.Sprintf("unknown command %s", cmd))
-	}
-}
-
-func encode(conn net.Conn, encode_type, message string) {
-	switch {
-	case encode_type == "error":
-		send(conn, resp_format[encode_type], message)
-	case encode_type == "simple string":
-		send(conn, resp_format[encode_type], message)
-	case encode_type == "bulk string":
-		send(conn, resp_format[encode_type], len(message), message)
-	default:
-		send(conn, resp_format[encode_type], "unknow encode type")
-	}
-}
-
-func send(w io.Writer, format string, args ...any) error {
-	_, err := fmt.Fprintf(w, format, args...) // send
-	return err
+	log.Println("shut down")
 }
