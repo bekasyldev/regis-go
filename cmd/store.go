@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -19,6 +20,7 @@ type Value struct {
 }
 
 type Store struct {
+	mu    sync.Mutex
 	store map[string]Value
 }
 
@@ -32,6 +34,9 @@ func NewStore() *Store {
 }
 
 func (s *Store) SET(ctx context.Context, key string, value string, args Arguments) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	if args.cmd == "" {
 		val := Value{value: value} // no value == no expiration
 		s.store[key] = val
@@ -92,6 +97,9 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 }
 
 func (s *Store) GET(ctx context.Context, key string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	val, exists := s.store[key]
 
 	if !exists {
