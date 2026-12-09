@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 
 	"github.com/bekasydev/mini-redis/internal/resp"
 	"github.com/bekasydev/mini-redis/internal/store"
@@ -14,19 +15,19 @@ import (
 func dispatch(conn net.Conn, s *store.Store, arr []string) {
 	cmd := arr[0]
 	switch {
-	case cmd == "ping":
+	case strings.EqualFold(cmd, "PING"):
 		if len(arr) == 1 {
 			resp.Encode(conn, "simple string", "PONG")
 			return
 		}
 		resp.Encode(conn, "bulk string", arr[1])
-	case cmd == "echo":
+	case strings.EqualFold(cmd, "ECHO"):
 		if len(arr) != 2 {
 			resp.Encode(conn, "error", "wrong number of arguments for command")
 			return
 		}
 		resp.Encode(conn, "bulk string", arr[1])
-	case cmd == "set":
+	case strings.EqualFold(cmd, "SET"):
 		argCount := len(arr)
 
 		if argCount < 3 || argCount > 5 {
@@ -60,7 +61,7 @@ func dispatch(conn net.Conn, s *store.Store, arr []string) {
 			return
 		}
 		resp.Encode(conn, "simple string", "OK")
-	case cmd == "get":
+	case strings.EqualFold(cmd, "GET"):
 		if len(arr) != 2 {
 			resp.Encode(conn, "error", "wrong number of arguments for command")
 			return

@@ -41,7 +41,6 @@ func handle(conn net.Conn, s *store.Store) {
 		}
 
 		msg := string(buf[:n])
-		msg = strings.ToLower(msg)
 
 		arr := strings.Fields(msg) // TODO: replace with parser
 		if len(arr) == 0 {

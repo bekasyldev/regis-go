@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 )
@@ -44,7 +45,7 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 	}
 
 	switch {
-	case args.Cmd == "ex":
+	case strings.EqualFold(args.Cmd, "EX"):
 		if args.Time <= 0 {
 			return ErrInvlaidTime
 		}
@@ -53,7 +54,7 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 		s.store[key] = val
 		return nil
 
-	case args.Cmd == "px":
+	case strings.EqualFold(args.Cmd, "PX"):
 		if args.Time <= 0 {
 			return ErrInvlaidTime
 		}
@@ -62,7 +63,7 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 		s.store[key] = val
 		return nil
 
-	case args.Cmd == "nx": // if not exists
+	case strings.EqualFold(args.Cmd, "NX"): // if not exists
 		v, exists := s.store[key]
 		expired := v.expried()
 
@@ -74,7 +75,7 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 		s.store[key] = val
 		return nil
 
-	case args.Cmd == "xx": // if exists
+	case strings.EqualFold(args.Cmd, "XX"): // if exists
 		v, exists := s.store[key]
 
 		if !exists {
