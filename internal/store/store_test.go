@@ -41,14 +41,14 @@ func TestSetOptions(t *testing.T) {
 		args    Arguments
 		wantErr error
 	}{
-		{"nx on new key", false, Arguments{cmd: "nx"}, nil},
-		{"nx on existing key", true, Arguments{cmd: "nx"}, ErrKeyExsits},
-		{"xx on existing key", true, Arguments{cmd: "xx"}, nil},
-		{"xx on new key", false, Arguments{cmd: "xx"}, ErrKeyNotExist},
-		{"xx on missing key", false, Arguments{cmd: "xx"}, ErrKeyNotExist},
-		{"ex zero time", false, Arguments{cmd: "ex", time: 0}, ErrInvlaidTime},
-		{"px negative", false, Arguments{cmd: "px", time: -5}, ErrInvlaidTime},
-		{"unknown option", false, Arguments{cmd: "zz"}, ErrSyntax},
+		{"nx on new key", false, Arguments{Cmd: "nx"}, nil},
+		{"nx on existing key", true, Arguments{Cmd: "nx"}, ErrKeyExsits},
+		{"xx on existing key", true, Arguments{Cmd: "xx"}, nil},
+		{"xx on new key", false, Arguments{Cmd: "xx"}, ErrKeyNotExist},
+		{"xx on missing key", false, Arguments{Cmd: "xx"}, ErrKeyNotExist},
+		{"ex zero time", false, Arguments{Cmd: "ex", Time: 0}, ErrInvlaidTime},
+		{"px negative", false, Arguments{Cmd: "px", Time: -5}, ErrInvlaidTime},
+		{"unknown option", false, Arguments{Cmd: "zz"}, ErrSyntax},
 	}
 
 	for _, tt := range tests {
@@ -70,7 +70,7 @@ func TestExpireValue(t *testing.T) {
 	s := NewStore()
 	ctx := context.Background()
 
-	s.SET(ctx, "k", "v", Arguments{cmd: "px", time: 50})
+	s.SET(ctx, "k", "v", Arguments{Cmd: "px", Time: 50})
 
 	if _, err := s.GET(ctx, "k"); err != nil {
 		t.Fatalf("key should exist before expiry: %v", err)
@@ -110,7 +110,7 @@ func TestExpiredReadsRace(t *testing.T) {
 	s := NewStore()
 	ctx := context.Background()
 	for i := 0; i < 1000; i++ {
-		s.SET(ctx, fmt.Sprintf("k%d", i), "v", Arguments{cmd: "px", time: 1})
+		s.SET(ctx, fmt.Sprintf("k%d", i), "v", Arguments{Cmd: "px", Time: 1})
 	}
 	time.Sleep(5 * time.Millisecond) // now every key is expired
 

@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net"
+	"strconv"
 
 	"github.com/bekasydev/mini-redis/internal/resp"
 	"github.com/bekasydev/mini-redis/internal/store"
@@ -23,7 +26,66 @@ func dispatch(conn net.Conn, s *store.Store, arr []string) {
 			return
 		}
 		resp.Encode(conn, "bulk string", arr[1])
+	case cmd == "set":
+		argCount := len(arr)
+
+		if argCount < 3 || argCount > 5 {
+			resp.Encode(conn, "error", "wrong number of arguments for command")
+			return
+		}
+
+		args := store.Arguments{}
+
+		if argCount == 4 {
+			args = store.Arguments{
+				Cmd: arr[3],
+			}
+		}
+
+		if argCount == 5 {
+			t, err := strconv.Atoi(arr[4])
+			if err != nil {
+				resp.Encode(conn, "error", fmt.Sprintf("invalid invalid expire time in %s command", cmd))
+				return
+			}
+			args = store.Arguments{
+				Cmd:  arr[3],
+				Time: t,
+			}
+		}
+
+		err := s.SET(context.Background(), arr[1], arr[2], args)
+		if err != nil {
+			handleStoreErr(conn, cmd, err)
+			return
+		}
+		resp.Encode(conn, "simple string", "OK")
+	case cmd == "get":
+		if len(arr) != 2 {
+			resp.Encode(conn, "error", "wrong number of arguments for command")
+			return
+		}
+
+		val, err := s.GET(context.Background(), arr[1])
+		if err != nil {
+			handleStoreErr(conn, cmd, err)
+			return
+		}
+		resp.Encode(conn, "bulk string", val)
 	default:
 		resp.Encode(conn, "error", fmt.Sprintf("unknown command %s", cmd))
+	}
+}
+
+func handleStoreErr(conn net.Conn, cmd string, err error) {
+	switch {
+	case errors.Is(err, store.ErrKeyExsits), errors.Is(err, store.ErrKeyNotExist):
+		resp.Encode(conn, "null", "")
+	case errors.Is(err, store.ErrInvlaidTime):
+		resp.Encode(conn, "error", fmt.Sprintf("invalid expire time in '%s' command", cmd))
+	case errors.Is(err, store.ErrSyntax):
+		resp.Encode(conn, "error", "syntax error")
+	default:
+		resp.Encode(conn, "error", err.Error())
 	}
 }

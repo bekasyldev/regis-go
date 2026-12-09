@@ -25,8 +25,8 @@ type Store struct {
 }
 
 type Arguments struct { // for optional arguments
-	cmd  string
-	time int
+	Cmd  string
+	Time int
 }
 
 func NewStore() *Store {
@@ -37,32 +37,32 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if args.cmd == "" {
+	if args.Cmd == "" {
 		val := Value{value: value} // no value == no expiration
 		s.store[key] = val
 		return nil
 	}
 
 	switch {
-	case args.cmd == "ex":
-		if args.time <= 0 {
+	case args.Cmd == "ex":
+		if args.Time <= 0 {
 			return ErrInvlaidTime
 		}
-		expire := time.Now().Add(time.Duration(args.time) * time.Second)
+		expire := time.Now().Add(time.Duration(args.Time) * time.Second)
 		val := Value{value: value, expiry: expire}
 		s.store[key] = val
 		return nil
 
-	case args.cmd == "px":
-		if args.time <= 0 {
+	case args.Cmd == "px":
+		if args.Time <= 0 {
 			return ErrInvlaidTime
 		}
-		expire := time.Now().Add(time.Duration(args.time) * time.Millisecond)
+		expire := time.Now().Add(time.Duration(args.Time) * time.Millisecond)
 		val := Value{value: value, expiry: expire}
 		s.store[key] = val
 		return nil
 
-	case args.cmd == "nx": // if not exists
+	case args.Cmd == "nx": // if not exists
 		v, exists := s.store[key]
 		expired := v.expried()
 
@@ -74,7 +74,7 @@ func (s *Store) SET(ctx context.Context, key string, value string, args Argument
 		s.store[key] = val
 		return nil
 
-	case args.cmd == "xx": // if exists
+	case args.Cmd == "xx": // if exists
 		v, exists := s.store[key]
 
 		if !exists {
