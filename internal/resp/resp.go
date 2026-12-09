@@ -11,6 +11,7 @@ var resp_format = map[string]string{
 	"error":         "-ERR %s\r\n",
 	"bulk string":   "$%d\r\n%s\r\n",
 	"null":          "$-1\r\n",
+	"integer":       ":%s\r\n",
 }
 
 func Encode(conn net.Conn, encode_type, message string) {
@@ -23,6 +24,8 @@ func Encode(conn net.Conn, encode_type, message string) {
 		Send(conn, resp_format[encode_type], len(message), message)
 	case encode_type == "null":
 		io.WriteString(conn, resp_format[encode_type])
+	case encode_type == "integer":
+		Send(conn, resp_format[encode_type], message)
 	default:
 		Send(conn, resp_format[encode_type], "unknow encode type")
 	}

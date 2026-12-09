@@ -50,3 +50,11 @@ returns: simple string(OK) or errors
 
 3. Error format:
 `-ERR <error>\r\n`
+
+4. Integer format:
+:[<+|->]<value>\r\n
+An optional plus (+) or minus (-) as the sign.
+
+## Design decisions
+I added feature of `active expiration` which cleanup data that stays in store and never read again. Which is prevent memory leak.
+So I have 2 expiration one is lazy another action. 

@@ -23,10 +23,12 @@ func main() {
 	log.Println("listening on", addr)
 
 	st := store.NewStore()
+	defer st.Stop()
 
 	// Close the listener on Ctrl-C
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
 	go func() {
 		<-ctx.Done()
 		ln.Close()
