@@ -73,6 +73,25 @@ func dispatch(conn net.Conn, s *store.Store, arr []string) {
 			return
 		}
 		resp.Encode(conn, "bulk string", val)
+	case strings.EqualFold(cmd, "DEL"):
+		if len(arr) < 2 {
+			resp.Encode(conn, "error", "wrong number of arguments for command")
+			return
+		}
+
+		num := s.DEL(context.Background(), arr[1:]) // index 0 is command
+		deleted := strconv.Itoa(num)
+		resp.Encode(conn, "integer", deleted)
+	case strings.EqualFold(cmd, "EXISTS"):
+		if len(arr) < 2 {
+			resp.Encode(conn, "error", "wrong number of arguments for command")
+			return
+		}
+
+		num := s.EXISTS(context.Background(), arr[1:]) // index 0 is command
+		exists := strconv.Itoa(num)
+		resp.Encode(conn, "integer", exists)
+
 	default:
 		resp.Encode(conn, "error", fmt.Sprintf("unknown command %s", cmd))
 	}

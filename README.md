@@ -1,15 +1,9 @@
 # Redis-compatible server in Go
 
+A mini version of Redis server written in Go using only the standard library. It is an in-memory key-value store that works over TCP and replies in the Redis protocol (RESP).
 
 ## Why I'm building this
-There a few reasons. The main reasons I guess it is I am curios about networking and it is fun project :). So it will help me improve my knowledge not only in golang also in networking and redis which is popular choice for backend development
-
-### Journey logs
-
-## Resource sources
-https://beej.us/guide/bgnet/ Beej's Guide to Network Programming
-https://redis.io/docs/latest/develop/reference/protocol-spec/ Redis serialization protocol specification
-https://youtube.com/playlist?list=PLIhvC56v63IJVXv0GJcl9vO5Z6znCVb1P&si=RLb1Ndnsl_nfG9ZS Youtube playlist of lessons to understand networking
+I'm curious about networking, and this is a fun way to learn it. It also helps me get better at Go and understand how Redis works on the inside.
 
 
 # Implementing commands
@@ -38,6 +32,20 @@ returns: bulk string or nil
 4. SET [key] [value] [EX seconds | PX milliseconds | NX | XX]
 key and value is required and EX, PX optional
 returns: simple string(OK) or errors
+Options:
+- `EX` / `PX`: expire the key after the given seconds / milliseconds
+- `NX`: set only if the key does not exist
+- `XX`: set only if the key already exists
+
+5. DEL 
+syntax: GET [keys]
+keys is required or can be only key
+returns number of keys that was deleted
+
+6. EXISTS
+syntax: GET [keys]
+keys is required or can be only key
+returns number of keys that exists
 
 
 
@@ -52,9 +60,27 @@ returns: simple string(OK) or errors
 `-ERR <error>\r\n`
 
 4. Integer format:
-:[<+|->]<value>\r\n
+`:[<+|->]<value>\r\n`
 An optional plus (+) or minus (-) as the sign.
 
 ## Design decisions
-I added feature of `active expiration` which cleanup data that stays in store and never read again. Which is prevent memory leak.
-So I have 2 expiration one is lazy another action. 
+**Two kinds of expiration.** Reads treat an expired key as missing, so clients never see old data. But a key that is never read again would stay in memory forever, so a background goroutine also removes all expired keys once a minute.
+
+**One map with a read-write lock.** Each connection has its own goroutine, and they all share one map. `sync.RWMutex` lets many reads run at the same time, while writes get exclusive access.
+
+**Cleanup scans every key.** This is simple, but it holds the lock during the scan, so a very large store would pause. Real Redis checks a small random sample of keys instead.
+
+## Project structure
+
+```
+cmd/              entry point and shutdown
+internal/server/  TCP connections and command handling
+internal/resp/    RESP reply encoding
+internal/store/   key-value store and expiration
+```
+
+
+## Resource sources
+https://beej.us/guide/bgnet/ Beej's Guide to Network Programming
+https://redis.io/docs/latest/develop/reference/protocol-spec/ Redis serialization protocol specification
+https://youtube.com/playlist?list=PLIhvC56v63IJVXv0GJcl9vO5Z6znCVb1P&si=RLb1Ndnsl_nfG9ZS Youtube playlist of lessons to understand networking

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -128,4 +129,44 @@ func TestExpiredReadsRace(t *testing.T) {
 	}
 	close(start)
 	wg.Wait()
+}
+
+func (s *Store) size() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.store)
+}
+
+func TestActiveExpiration(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := NewStore()
+		defer s.Stop()
+		ctx := context.Background()
+
+		const expiring = 1000
+		for i := range expiring {
+			if err := s.SET(ctx, fmt.Sprintf("k%d", i), "v", Arguments{Cmd: "ex", Time: 2}); err != nil {
+				t.Fatalf("SET: %v", err)
+			}
+		}
+		s.SET(ctx, "infinite", "v", Arguments{})
+		s.SET(ctx, "long", "v", Arguments{Cmd: "ex", Time: 3600})
+
+		time.Sleep(3 * time.Second)
+		if got, want := s.size(), expiring+2; got != want {
+			t.Fatalf("size before cleanup = %d, want %d", got, want)
+		}
+
+		time.Sleep(s.cleanupInterval)
+		synctest.Wait() // wait until cleanup executes
+
+		if got, want := s.size(), 2; got != want {
+			t.Errorf("size after cleanup = %d, want %d", got, want)
+		}
+		for _, key := range []string{"infinite", "long"} {
+			if _, err := s.GET(ctx, key); err != nil {
+				t.Errorf("GET %q after cleanup: %v", key, err)
+			}
+		}
+	})
 }
